@@ -311,6 +311,8 @@ def selenium_worker_module_scope(
 ):
     if runtime == "node":
         pytest.skip("selenium_worker has no support in node")
+    if request.config.option.runner.lower() == "playwright":
+        pytest.skip("selenium_worker has no support with playwright")
 
     with selenium_common(
         request, runtime, web_server_main, browsers=playwright_browsers, worker=True
