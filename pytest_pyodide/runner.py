@@ -511,7 +511,7 @@ class SeleniumSafariRunner(_SeleniumBaseRunner):
 
     def get_driver(self, jspi=False):
         if jspi:
-            raise NotImplementedError("JSPI not supported in Firefox")
+            raise NotImplementedError("JSPI not supported in Safari")
         from selenium.webdriver import Safari
         from selenium.webdriver.safari.options import Options
 
