@@ -398,8 +398,6 @@ class _PlaywrightBaseRunner(_BrowserBaseRunner):
         self.driver.goto(page)
 
     def get_driver(self, jspi=False):
-        if jspi:
-            raise NotImplementedError("JSPI not supported with playwright")
         return self.browsers[self.browser].new_page()
 
     def set_script_timeout(self, timeout):

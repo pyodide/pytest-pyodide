@@ -311,6 +311,8 @@ def selenium_worker_module_scope(
 ):
     if runtime == "node":
         pytest.skip("selenium_worker has no support in node")
+    if request.config.option.runner.lower() == "playwright":
+        pytest.skip("selenium_worker has no support with playwright")
 
     with selenium_common(
         request, runtime, web_server_main, browsers=playwright_browsers, worker=True
@@ -368,8 +370,9 @@ def selenium_jspi_inner(
 ):
     if runtime == "safari":
         pytest.skip(f"jspi not supported in {runtime}")
-    if request.config.option.runner.lower() == "playwright":
-        pytest.skip("jspi not supported with playwright")
+    playwright = request.config.option.runner.lower() == "playwright"
+    if worker and playwright:
+        pytest.skip("selenium_worker has no support with playwright")
     with (
         selenium_common(
             request,
@@ -384,7 +387,7 @@ def selenium_jspi_inner(
         ),
     ):
         # Firefox enables JSPI by default since version 160.
-        if runtime == "firefox" and not selenium.run_js(
+        if (playwright or runtime == "firefox") and not selenium.run_js(
             "return 'Suspending' in WebAssembly"
         ):
             pytest.skip(f"jspi not supported in {runtime}")
