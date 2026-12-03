@@ -643,7 +643,7 @@ class NodeRunner(_BrowserBaseRunner):
         env = os.environ.copy() | {
             "PYTEST_PYODIDE_NODE_TEST_DRIVER_EXTRA_GLOBALS": globals_str
         }
-        self.p = pexpect.spawn("/bin/bash", timeout=60, env=env)
+        self.p = pexpect.spawn("bash", timeout=60, env=env)
         self.p.setecho(False)
         self.p.delaybeforesend = None
 
