@@ -22,7 +22,11 @@ from .runner import (
     _BrowserBaseRunner,
 )
 from .server import spawn_web_server
-from .utils import parse_driver_timeout, set_webdriver_script_timeout
+from .utils import (
+    _selenium_dead_session_exceptions,
+    parse_driver_timeout,
+    set_webdriver_script_timeout,
+)
 
 
 @pytest.fixture(scope="module")
@@ -281,12 +285,16 @@ def selenium_module_scope(request, runtime, web_server_main, playwright_browsers
 @contextlib.contextmanager
 def selenium_context_manager(selenium_module_scope):
     try:
-        selenium_module_scope.clean_logs()
+        try:
+            selenium_module_scope.clean_logs()
+        except _selenium_dead_session_exceptions():
+            selenium_module_scope.restart()
+            selenium_module_scope.clean_logs()
         yield selenium_module_scope
     finally:
         try:
             print(selenium_module_scope.logs)
-        except ValueError:
+        except (ValueError,) + _selenium_dead_session_exceptions():
             # For reasons I don't entirely understand, it is possible for
             # selenium to be closed before this is executed. In that case, just
             # skip printing the logs and we can exit cleanly.
@@ -325,17 +333,8 @@ def selenium_worker_module_scope(
 # `with selenium_context_manager(selenium_module_scope) as selenium`
 @contextlib.contextmanager
 def selenium_worker_context_manager(selenium_worker_module_scope):
-    try:
-        selenium_worker_module_scope.clean_logs()
-        yield selenium_worker_module_scope
-    finally:
-        try:
-            print(selenium_worker_module_scope.logs)
-        except ValueError:
-            # For reasons I don't entirely understand, it is possible for
-            # selenium to be closed before this is executed. In that case, just
-            # skip printing the logs and we can exit cleanly.
-            pass
+    with selenium_context_manager(selenium_worker_module_scope) as selenium:
+        yield selenium
 
 
 @pytest.fixture

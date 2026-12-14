@@ -88,3 +88,86 @@ def test_has_standalone_fixture(pytester):
     assert "test_example2" in t2.name
     assert _has_standalone_fixture(t1)
     assert not _has_standalone_fixture(t2)
+
+
+def test_dead_selenium_session_recovery():
+    from selenium.common.exceptions import InvalidSessionIdException
+
+    from pytest_pyodide.fixture import selenium_context_manager
+    from pytest_pyodide.runner import _SeleniumBaseRunner
+    from pytest_pyodide.utils import set_webdriver_script_timeout
+
+    class FakeDriver:
+        def __init__(self, session_id: int):
+            self.session_id = session_id
+            self.alive = True
+            self.timeout = 20
+
+        def get(self, url: str) -> None:
+            pass
+
+        def set_script_timeout(self, timeout: float) -> None:
+            if not self.alive:
+                raise InvalidSessionIdException(
+                    "WebDriver session does not exist, or is not active"
+                )
+            self.timeout = timeout
+
+        def execute_async_script(self, script: str):
+            if not self.alive:
+                raise InvalidSessionIdException(
+                    "Tried to run command without establishing a connection"
+                )
+            if "__crash_returning_none__" in script:
+                self.alive = False
+                return None
+            return [0, []]
+
+        def quit(self) -> None:
+            if not self.alive:
+                raise InvalidSessionIdException("Session already closed")
+            self.alive = False
+
+    class FakeSeleniumRunner(_SeleniumBaseRunner):
+        browser = "firefox"
+
+        def __init__(self):
+            self.sessions_created = 0
+            super().__init__(server_port=8000, load_pyodide=False)
+
+        def get_driver(self, jspi=False):
+            self.sessions_created += 1
+            return FakeDriver(self.sessions_created)
+
+    runner = FakeSeleniumRunner()
+    assert runner.sessions_created == 1
+    assert runner.script_timeout == 20
+
+    # Test 1: driver dies mid-script returning None; teardown should not mask
+    # the RuntimeError with a secondary InvalidSessionIdException.
+    with pytest.raises(RuntimeError, match="execute_async_script returned None"):
+        with (
+            selenium_context_manager(runner) as sel,
+            set_webdriver_script_timeout(sel, script_timeout=120),
+        ):
+            sel.run_js("__crash_returning_none__")
+
+    assert not runner.driver.alive
+    # Original script timeout should be restored for the next session.
+    assert runner.script_timeout == 20
+
+    # Test 2: next test detects InvalidSessionIdException in clean_logs(),
+    # restarts the driver, and succeeds.
+    with (
+        selenium_context_manager(runner) as sel,
+        set_webdriver_script_timeout(sel, script_timeout=120),
+    ):
+        assert sel.run_js("return 1") == []
+
+    assert runner.sessions_created == 2
+    assert runner.driver.alive
+    assert runner.driver.timeout == 20
+
+    # quit() on an already-dead driver should be a no-op.
+    runner.driver.alive = False
+    runner.quit()
