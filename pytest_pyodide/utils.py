@@ -4,13 +4,27 @@ import json
 from pathlib import Path
 
 
+class _DeadSessionError(RuntimeError):
+    """Raised when a WebDriver call returns None due to a crashed session or tab."""
+
+
+@functools.cache
 def _selenium_dead_session_exceptions() -> tuple[type[Exception], ...]:
-    """Return Selenium exception types indicating a dead WebDriver session."""
+    """Return exception types indicating a dead or disconnected WebDriver session."""
+    excs: list[type[Exception]] = [_DeadSessionError, ConnectionError]
     try:
-        from selenium.common.exceptions import InvalidSessionIdException
+        from selenium.common.exceptions import WebDriverException
+
+        excs.append(WebDriverException)
     except ImportError:
-        return ()
-    return (InvalidSessionIdException,)
+        pass
+    try:
+        from urllib3.exceptions import HTTPError
+
+        excs.append(HTTPError)
+    except ImportError:
+        pass
+    return tuple(excs)
 
 
 @contextlib.contextmanager

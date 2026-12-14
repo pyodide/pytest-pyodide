@@ -8,7 +8,7 @@ import pytest
 
 from .config import RUNTIMES, get_global_config
 from .hook import pytest_wrapper
-from .utils import _selenium_dead_session_exceptions
+from .utils import _DeadSessionError, _selenium_dead_session_exceptions
 
 TEST_SETUP_CODE = """
 Error.stackTraceLimit = Infinity;
@@ -154,7 +154,14 @@ class _BrowserBaseRunner:
         except Exception:
             pass
         self.driver = self.get_driver(self.jspi)
-        self._init_driver()
+        try:
+            self._init_driver()
+        except Exception:
+            try:
+                self.quit()
+            except Exception:
+                pass
+            raise
 
     def get_driver(self, jspi=False):
         raise NotImplementedError()
@@ -392,7 +399,7 @@ class _SeleniumBaseRunner(_BrowserBaseRunner):
         """
         retval = self.driver.execute_async_script(wrapper % (code, check_code))
         if retval is None:
-            raise RuntimeError(
+            raise _DeadSessionError(
                 "execute_async_script returned None; the WebDriver session or browser tab may have crashed"
             )
         if retval[0] == 0:

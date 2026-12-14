@@ -174,6 +174,20 @@ def rename_fixture(orig_name, new_name):
 standalone = rename_fixture("selenium", "selenium_standalone")
 
 
+def _print_logs(selenium) -> None:
+    dead_errors: tuple[type[Exception], ...] = (
+        ValueError,
+        *_selenium_dead_session_exceptions(),
+    )
+    try:
+        print(selenium.logs)
+    except dead_errors:
+        # For reasons I don't entirely understand, it is possible for
+        # selenium to be closed before this is executed. In that case, just
+        # skip printing the logs and we can exit cleanly.
+        pass
+
+
 @pytest.fixture(scope="function")
 def selenium_standalone(request, runtime, web_server_main, playwright_browsers):
     with selenium_common(
@@ -185,7 +199,7 @@ def selenium_standalone(request, runtime, web_server_main, playwright_browsers):
             try:
                 yield selenium
             finally:
-                print(selenium.logs)
+                _print_logs(selenium)
 
 
 @pytest.fixture(scope="function")
@@ -198,11 +212,20 @@ def selenium_standalone_refresh(selenium):
 
     yield selenium
 
-    selenium.refresh()
-    selenium.load_pyodide()
-    selenium.initialize_pyodide()
-    selenium.save_state()
-    selenium.restore_state()
+    try:
+        selenium.refresh()
+        selenium.load_pyodide()
+        selenium.initialize_pyodide()
+        selenium.save_state()
+        selenium.restore_state()
+    except _selenium_dead_session_exceptions():
+        # Session died during the test or reload; close it (best-effort) so
+        # the next test's selenium_context_manager restarts it lazily rather
+        # than reusing a half-initialized page.
+        try:
+            selenium.quit()
+        except Exception:
+            pass
 
 
 @pytest.fixture(scope="module")
@@ -220,7 +243,7 @@ def selenium_esm(request, runtime, web_server_main, playwright_browsers):
             try:
                 yield selenium
             finally:
-                print(selenium.logs)
+                _print_logs(selenium)
 
 
 @contextlib.contextmanager
@@ -243,7 +266,7 @@ def selenium_standalone_noload_common(
             try:
                 yield selenium
             finally:
-                print(selenium.logs)
+                _print_logs(selenium)
 
 
 @pytest.fixture(scope="function")
@@ -292,13 +315,7 @@ def selenium_context_manager(selenium_module_scope):
             selenium_module_scope.clean_logs()
         yield selenium_module_scope
     finally:
-        try:
-            print(selenium_module_scope.logs)
-        except (ValueError,) + _selenium_dead_session_exceptions():
-            # For reasons I don't entirely understand, it is possible for
-            # selenium to be closed before this is executed. In that case, just
-            # skip printing the logs and we can exit cleanly.
-            pass
+        _print_logs(selenium_module_scope)
 
 
 @pytest.fixture
@@ -425,7 +442,7 @@ def console_html_fixture(request, runtime, web_server_main, playwright_browsers)
         try:
             yield selenium
         finally:
-            print(selenium.logs)
+            _print_logs(selenium)
 
 
 @pytest.fixture(scope="session")
