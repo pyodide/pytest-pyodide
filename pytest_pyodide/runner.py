@@ -8,6 +8,7 @@ import pytest
 
 from .config import RUNTIMES, get_global_config
 from .hook import pytest_wrapper
+from .utils import _DeadSessionError, _selenium_dead_session_exceptions
 
 TEST_SETUP_CODE = """
 Error.stackTraceLimit = Infinity;
@@ -132,16 +133,35 @@ class _BrowserBaseRunner:
         self.server_log = server_log
         self.dist_dir = dist_dir
         self.jspi = jspi
+        self._load_pyodide = load_pyodide
         self.driver = self.get_driver(jspi)
+        self._init_driver()
 
+    def _init_driver(self):
         self.set_script_timeout(self.script_timeout)
         self.prepare_driver()
         self.javascript_setup()
-        if load_pyodide:
+        if self._load_pyodide:
             self.load_pyodide()
             self.initialize_pyodide()
             self.save_state()
             self.restore_state()
+
+    def restart(self):
+        """Quit the current driver (best-effort) and create a fresh session."""
+        try:
+            self.quit()
+        except Exception:
+            pass
+        self.driver = self.get_driver(self.jspi)
+        try:
+            self._init_driver()
+        except Exception:
+            try:
+                self.quit()
+            except Exception:
+                pass
+            raise
 
     def get_driver(self, jspi=False):
         raise NotImplementedError()
@@ -354,7 +374,10 @@ class _SeleniumBaseRunner(_BrowserBaseRunner):
         self.script_timeout = timeout
 
     def quit(self):
-        self.driver.quit()
+        try:
+            self.driver.quit()
+        except _selenium_dead_session_exceptions():
+            pass
 
     def refresh(self):
         self.driver.refresh()
@@ -375,6 +398,10 @@ class _SeleniumBaseRunner(_BrowserBaseRunner):
             })()
         """
         retval = self.driver.execute_async_script(wrapper % (code, check_code))
+        if retval is None:
+            raise _DeadSessionError(
+                "execute_async_script returned None; the WebDriver session or browser tab may have crashed"
+            )
         if retval[0] == 0:
             return retval[1]
         print("JavascriptException message: ", retval[3])

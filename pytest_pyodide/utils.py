@@ -4,6 +4,29 @@ import json
 from pathlib import Path
 
 
+class _DeadSessionError(RuntimeError):
+    """Raised when a WebDriver call returns None due to a crashed session or tab."""
+
+
+@functools.cache
+def _selenium_dead_session_exceptions() -> tuple[type[Exception], ...]:
+    """Return exception types indicating a dead or disconnected WebDriver session."""
+    excs: list[type[Exception]] = [_DeadSessionError, ConnectionError]
+    try:
+        from selenium.common.exceptions import WebDriverException
+
+        excs.append(WebDriverException)
+    except ImportError:
+        pass
+    try:
+        from urllib3.exceptions import HTTPError
+
+        excs.append(HTTPError)
+    except ImportError:
+        pass
+    return tuple(excs)
+
+
 @contextlib.contextmanager
 def set_webdriver_script_timeout(selenium, script_timeout: float | None):
     """Set selenium script timeout
@@ -15,12 +38,18 @@ def set_webdriver_script_timeout(selenium, script_timeout: float | None):
     script_timeout : int | float
        value of the timeout in seconds
     """
+    orig_timeout = selenium.script_timeout
     if script_timeout is not None:
         selenium.set_script_timeout(script_timeout)
-    yield
-    # revert to the initial value
-    if script_timeout is not None:
-        selenium.set_script_timeout(selenium.script_timeout)
+    try:
+        yield
+    finally:
+        # revert to the initial value
+        if script_timeout is not None:
+            try:
+                selenium.set_script_timeout(orig_timeout)
+            except _selenium_dead_session_exceptions():
+                selenium.script_timeout = orig_timeout
 
 
 def parse_driver_timeout(node) -> float | None:
