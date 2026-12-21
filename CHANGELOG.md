@@ -1,3 +1,10 @@
+## [0.60.1] - 2025-12-21
+
+### Fixed
+
+- The node runner now applies the script timeout properly.
+  [#198](https://github.com/pyodide/pytest-pyodide/pull/198)
+
 ## [0.60.0] - 2026-11-19
 
 ### Fixed
