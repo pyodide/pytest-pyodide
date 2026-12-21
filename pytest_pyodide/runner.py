@@ -701,6 +701,7 @@ class NodeRunner(_BrowserBaseRunner):
 
     def get_driver(self, jspi=False):
         self._logs = []
+        self._needs_restart = False
         self.init_node(jspi)
 
         class NodeDriver:
@@ -716,7 +717,8 @@ class NodeRunner(_BrowserBaseRunner):
         self.script_timeout = timeout
 
     def quit(self):
-        self.p.sendeof()
+        if not self.p.closed:
+            self.p.sendeof()
 
     def refresh(self):
         self.quit()
@@ -733,7 +735,23 @@ class NodeRunner(_BrowserBaseRunner):
     def clean_logs(self):
         self._logs = []
 
+    def _handle_timeout(self):
+        if self.p.before:
+            self._logs.append(self.p.before.decode().replace("\r", ""))
+        # Node is still busy running the script and there is no way to
+        # interrupt it, so kill the process. The next command restarts it.
+        self.p.close(force=True)
+        self._needs_restart = True
+        raise TimeoutError(
+            f"Script did not finish within the timeout of {self.script_timeout} seconds"
+        )
+
     def run_js_inner(self, code, check_code):
+        if self._needs_restart:
+            # A previous script timed out and its node process was killed.
+            logs = self._logs
+            self.restart()
+            self._logs = logs + self._logs
         check_code = ""
         wrapped = f"""
             let result = await (async () => {{ {code} }})();
@@ -768,8 +786,14 @@ class NodeRunner(_BrowserBaseRunner):
                 self.p.sendline("$")
                 self.p.expect_exact("{LINE_OK}\r\n")
         self.p.sendline(cmd_id)
-        self.p.expect_exact(f"{cmd_id}:UUID\r\n", timeout=self.script_timeout)
+        # The driver prints the delimiter once before it starts running the
+        # code and once more when the code has finished. The script timeout
+        # applies to the second one.
         self.p.expect_exact(f"{cmd_id}:UUID\r\n")
+        try:
+            self.p.expect_exact(f"{cmd_id}:UUID\r\n", timeout=self.script_timeout)
+        except pexpect.exceptions.TIMEOUT:
+            self._handle_timeout()
         if self.p.before:
             self._logs.append(self.p.before.decode()[:-2].replace("\r", ""))
         self.p.expect("[01]\r\n")
