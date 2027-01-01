@@ -4,52 +4,57 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/actions-lock.yaml':
-        - 'actions/checkout@v4.2.2'
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/build.yaml':
-        - 'actions/checkout@v4.2.2'
-        - 'actions/setup-python@v5.4.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-python@v7.1.0'
         - 'pypa/gh-action-pypi-publish@v1.14.3'
     '.github/workflows/main.yaml':
-        - 'actions/cache@v4.2.0'
-        - 'actions/checkout@v4.2.2'
-        - 'actions/download-artifact@v4.1.8'
-        - 'actions/setup-node@v4.2.0'
-        - 'actions/setup-python@v5.4.0'
-        - 'andstor/file-existence-action@v3.0.0'
-        - 'codecov/codecov-action@v5.3.1'
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/setup-node@v7.2.0'
+        - 'actions/setup-python@v7.1.0'
+        - 'andstor/file-existence-action@v3.1.0'
+        - 'codecov/codecov-action@v7.2.0'
         - 'pyodide/pyodide-actions@v2'
     '.github/workflows/testall.yaml':
-        - 'actions/checkout@v4.2.2'
-        - 'actions/setup-python@v5.4.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-python@v7.1.0'
 dependencies:
     'actions/cache@v3':
         ref: 'v3'
         commit: 'sha1-6f8efc29b200d32929f49075959781ed54ec270c'
         owner_id: 44036562
         repo_id: 215566462
-    'actions/cache@v4.2.0':
-        ref: 'v4.2.0'
-        commit: 'sha1-1bd1e32a3bdc45362d1e726936510720a7c30a57'
+    'actions/cache@v6.1.0':
+        ref: 'v6.1.0'
+        commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
-    'actions/checkout@v4.2.2':
-        ref: 'v4.2.2'
-        commit: 'sha1-11bd71901bbe5b1630ceea73d27597364c9af683'
+    'actions/checkout@v7.0.1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/download-artifact@v4.1.8':
-        ref: 'v4.1.8'
-        commit: 'sha1-fa0a91b85d4f404e444e00e005971372dc801d16'
+    'actions/download-artifact@v8.0.2':
+        ref: 'v8.0.2'
+        commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
         owner_id: 44036562
         repo_id: 192626254
+    'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd':
+        ref: 'v8.0.0'
+        commit: 'sha1-ed597411d8f924073f98dfc5c65a23a2325f34cd'
+        owner_id: 44036562
+        repo_id: 205262760
     'actions/setup-node@v3':
         ref: 'v3'
         commit: 'sha1-3235b876344d2a9aa001b8d1453c930bba69e610'
         owner_id: 44036562
         repo_id: 189476904
-    'actions/setup-node@v4.2.0':
-        ref: 'v4.2.0'
-        commit: 'sha1-1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405':
@@ -57,14 +62,14 @@ dependencies:
         commit: 'sha1-a309ff8b426b58ec0e2a45f0f869d46889d02405'
         owner_id: 44036562
         repo_id: 192625525
-    'actions/setup-python@v5.4.0':
-        ref: 'v5.4.0'
-        commit: 'sha1-42375524e23c412d93fb67b49958b491fce71c38'
+    'actions/setup-python@v7.1.0':
+        ref: 'v7.1.0'
+        commit: 'sha1-6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         owner_id: 44036562
         repo_id: 192625525
-    'andstor/file-existence-action@v3.0.0':
-        ref: 'v3.0.0'
-        commit: 'sha1-076e0072799f4942c8bc574a82233e1e4d13e9d6'
+    'andstor/file-existence-action@v3.1.0':
+        ref: 'v3.1.0'
+        commit: 'sha1-558493d6c74bf472d87c84eab196434afc2fa029'
         owner_id: 21249611
         repo_id: 243778488
     'browser-actions/setup-chrome@latest':
@@ -82,11 +87,13 @@ dependencies:
         commit: 'sha1-78df1e66d20b8af6da82099a570868d171e5ad18'
         owner_id: 77263318
         repo_id: 325768836
-    'codecov/codecov-action@v5.3.1':
-        ref: 'v5.3.1'
-        commit: 'sha1-13ce06bfc6bbe3ecf90edbbf1bc32fe5978ca1d3'
+    'codecov/codecov-action@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-84b928902c8a96b3233d9019a0c1384c2a593d32'
         owner_id: 8226205
         repo_id: 200299178
+        uses:
+            - 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd'
     'pyodide/pyodide-actions@v2':
         ref: 'v2'
         commit: 'sha1-012fa537869d343726d01863a34b773fc4d96a14'
