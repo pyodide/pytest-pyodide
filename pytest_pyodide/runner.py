@@ -749,8 +749,15 @@ class NodeRunner(_BrowserBaseRunner):
     def run_js_inner(self, code, check_code):
         if self._needs_restart:
             # A previous script timed out and its node process was killed.
+            # Loading Pyodide again can take longer than the timeout the test
+            # set, so restart with the default timeout.
             logs = self._logs
-            self.restart()
+            timeout = self.script_timeout
+            self.script_timeout = type(self).script_timeout
+            try:
+                self.restart()
+            finally:
+                self.set_script_timeout(timeout)
             self._logs = logs + self._logs
         check_code = ""
         wrapped = f"""
